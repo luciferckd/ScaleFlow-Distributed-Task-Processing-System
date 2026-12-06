@@ -3,7 +3,7 @@ services:
     image: redis:7-alpine
     container_name: scaleflow-redis
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
     command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
@@ -19,7 +19,8 @@ services:
     image: mysql:8.0
     container_name: scaleflow-mysql
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
+    command: ["--performance-schema=OFF", "--innodb-buffer-pool-size=128M"]
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-rootpassword}
       MYSQL_DATABASE: scaleflow
@@ -97,6 +98,4 @@ services:
 
 volumes:
   redis_data:
-  mysql_data:
-
   mysql_data:
