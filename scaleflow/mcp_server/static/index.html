@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>ScaleFlow MCP Console</title>
+  <link rel="stylesheet" href="/test/console.css">
+  <script src="/test/console.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="topbar">
+      <div class="shell topbar-inner">
+        <span class="brand"><span class="brand-mark" aria-hidden="true"></span>ScaleFlow</span>
+        <code>POST /mcp</code>
+      </div>
+    </div>
+    <div class="shell intro">
+      <h1>MCP test console</h1>
+      <p>Submit a task, follow it through the worker, and inspect the queue.</p>
+    </div>
+  </header>
+  <main class="shell">
+    <form class="panel connection" id="connect-form">
+      <div class="section-head">
+        <label for="token">MCP client token</label>
+        <span id="connection-state" class="badge" data-state="disconnected" role="status">Disconnected</span>
+      </div>
+      <div class="field-row">
+        <input id="token" type="password" placeholder="Paste your client token" autocomplete="off" aria-describedby="token-hint" required>
+        <button type="submit" id="connect">Connect</button>
+      </div>
+      <p id="token-hint" class="hint">In <code>scaleflow/.env</code>, copy the long key under <code>MCP_CLIENTS</code>.</p>
+    </form>
+
+    <div class="tools">
+      <section class="panel submission" aria-labelledby="submit-heading">
+        <h2 id="submit-heading">Submit a task</h2>
+        <form id="submit-form">
+          <fieldset id="submit-controls" disabled>
+            <label for="title">Title</label>
+            <input id="title" maxlength="255" value="Frontend smoke test" required>
+
+            <label for="payload">JSON payload</label>
+            <textarea id="payload" rows="4" spellcheck="false" required>{"source": "mcp-console"}</textarea>
+
+            <label for="key">Idempotency key</label>
+            <div class="field-row">
+              <input id="key" maxlength="128" spellcheck="false" required>
+              <button class="secondary" id="new-key" type="button">New key</button>
+            </div>
+            <p class="hint">Keep the same key to verify that a retry returns the same task ID.</p>
+
+            <div class="form-actions">
+              <div>
+                <label for="priority">Priority</label>
+                <input id="priority" type="number" min="-2147483648" max="2147483647" placeholder="3">
+              </div>
+              <button type="submit">Submit task</button>
+            </div>
+          </fieldset>
+        </form>
+      </section>
+
+      <div class="monitor-panels">
+        <section class="panel" aria-labelledby="status-heading">
+          <div class="section-head">
+            <h2 id="status-heading">Task status</h2>
+            <span id="task-state" class="badge" data-state="idle" role="status">No task selected</span>
+          </div>
+          <form id="status-form">
+            <fieldset class="field-row" id="status-controls" disabled>
+              <div class="grow">
+                <label for="task-id">Task ID</label>
+                <input id="task-id" inputmode="numeric" pattern="[1-9][0-9]{0,18}" placeholder="Enter or submit a task ID" required>
+              </div>
+              <button class="secondary" type="submit">Check status</button>
+            </fieldset>
+          </form>
+          <p id="task-detail" class="hint">Submissions fill in the task ID automatically.</p>
+        </section>
+
+        <section class="panel" aria-labelledby="queue-heading">
+          <div class="section-head">
+            <h2 id="queue-heading">Queue metrics</h2>
+            <button class="secondary" id="refresh-queue" disabled>Refresh queue</button>
+          </div>
+          <p id="queue-hint" class="hint">Connect with an operator token to read queue metrics.</p>
+          <dl class="metrics">
+            <div><dt>Lag</dt><dd id="lag">—</dd></div>
+            <div><dt>Pending</dt><dd id="pending">—</dd></div>
+            <div><dt>Dead letters</dt><dd id="dead-letters">—</dd></div>
+          </dl>
+        </section>
+
+        <section class="panel response" aria-labelledby="response-heading">
+          <div class="section-head">
+            <h2 id="response-heading">Last response</h2>
+            <code id="last-method"></code>
+          </div>
+          <p id="feedback" role="status">Connect to list your available tools.</p>
+          <pre id="result" hidden></pre>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -6,12 +6,23 @@ const taskRepository = require(
 const queueService = require("./queue.services");
 
 const cacheService = require("./cache.services");
+const { redisClient } = require("../config/redis");
 
 class TaskService {
 
     // Create Task with Transactional Outbox
     async createTask(data) {
-        const { taskId, outboxId } = await taskRepository.createWithOutbox(data);
+        const { taskId, outboxId, replayed } = await taskRepository.createWithOutbox(data);
+
+        if (data.idempotency) {
+            // The worker's outbox publisher delivers MCP submissions after commit.
+            if (!replayed && redisClient.isReady) {
+                cacheService.delete("tasks:all").catch(() => {
+                    console.warn(`Could not invalidate task list cache for task ${taskId}`);
+                });
+            }
+            return { taskId: String(taskId), status: "PENDING" };
+        }
 
         let messageId = null;
         try {

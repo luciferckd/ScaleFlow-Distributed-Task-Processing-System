@@ -35,7 +35,8 @@ function formatLog(level, message, meta = {}) {
 
     const eventTag = meta.event ? `[${meta.event}] ` : '';
     const taskTag = meta.taskId ? `[Task ${meta.taskId}] ` : '';
-    return `${timestamp} ${level.toUpperCase().padEnd(5)} ${eventTag}${taskTag}${message}`;
+    const requestTag = meta.requestId ? `[Request ${meta.requestId}] ` : '';
+    return `${timestamp} ${level.toUpperCase().padEnd(5)} ${eventTag}${taskTag}${requestTag}${message}`;
 }
 
 const logger = {

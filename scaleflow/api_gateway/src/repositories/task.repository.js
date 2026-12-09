@@ -9,10 +9,34 @@ class TaskRepository {
     return result.insertId;
   }
 
-  async createWithOutbox({ title, payload, userId, priority = 3 }) {
+  async createWithOutbox({ title, payload, userId, priority = 3, idempotency }) {
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
+
+      if (idempotency) {
+        const key = [userId, idempotency.key];
+        // Reserve the key or wait for the concurrent transaction holding it.
+        await connection.execute(
+          `INSERT INTO mcp_task_submissions (user_id, idempotency_key, request_hash)
+           VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE idempotency_key = idempotency_key`,
+          [...key, idempotency.requestHash]
+        );
+        const [[submission]] = await connection.execute(
+          `SELECT CAST(task_id AS CHAR) AS taskId, request_hash AS requestHash
+           FROM mcp_task_submissions WHERE user_id = CAST(? AS SIGNED) AND idempotency_key = ? FOR UPDATE`,
+          key
+        );
+        if (!submission.requestHash.equals(idempotency.requestHash)) {
+          const error = new Error('Idempotency key already used with different inputs');
+          error.code = 'MCP_IDEMPOTENCY_CONFLICT';
+          throw error;
+        }
+        if (submission.taskId !== null) {
+          await connection.commit();
+          return { taskId: submission.taskId, replayed: true };
+        }
+      }
 
       const [taskResult] = await connection.query(
         `INSERT INTO tasks (title, payload, user_id, priority, status) VALUES (?, ?, ?, ?, 'PENDING')`,
@@ -32,6 +56,13 @@ class TaskRepository {
         [taskId, JSON.stringify(outboxPayload)]
       );
 
+      if (idempotency) {
+        await connection.execute(
+          `UPDATE mcp_task_submissions SET task_id = ?
+           WHERE user_id = CAST(? AS SIGNED) AND idempotency_key = ?`,
+          [String(taskId), userId, idempotency.key]
+        );
+      }
       await connection.commit();
 
       return {

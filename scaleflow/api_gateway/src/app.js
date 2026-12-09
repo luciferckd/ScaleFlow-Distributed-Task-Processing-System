@@ -16,6 +16,7 @@ app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // Health / Base Routes
 app.use('/', routes);
+app.use('/internal/mcp', require('./routes/mcp.routes'));
 
 // API Routes
 app.use(

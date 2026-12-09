@@ -1,0 +1,7 @@
+mcp==2.3.0
+aiomysql==0.3.2
+httpx2>=2.10,<3
+pydantic>=2.12,<3
+redis>=5,<9
+starlette>=0.27,<2
+uvicorn>=0.31,<1
